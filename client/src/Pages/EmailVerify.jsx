@@ -27,37 +27,52 @@ const EmailVerify = () => {
     }
 }
 const handlePaste = (e) => {
-    const paste = e.clipboardData.getData('text')
-    const pasteArray = paste.split('');
+    e.preventDefault();
+
+    const paste = e.clipboardData.getData('text');
+    const pasteArray = paste.replace(/\D/g, '').slice(0, 6).split('');
 
     pasteArray.forEach((char, index) => {
         if (inputRefs.current[index]) {
             inputRefs.current[index].value = char;
         }
-    })
-}
-const onSubmitHandler = async (e) => {
-    try {
-        e.preventDefault();
+    });
 
-        const otpArray = inputRefs.current.map(e => e.value);
+    if (inputRefs.current[pasteArray.length - 1]) {
+        inputRefs.current[pasteArray.length - 1].focus();
+    }
+};
+const onSubmitHandler = async (e) => {
+    e.preventDefault();
+
+    try {
+        const otpArray = inputRefs.current.map(input => input.value);
         const otp = otpArray.join('');
+
+        if (otp.length !== 6) {
+            return toast.error("Please enter a valid 6-digit OTP");
+        }
 
         const { data } = await axios.post(
             backendUrl + '/api/auth/verify-account',
-            { otp }
-            
+            { otp },
+            { withCredentials: true }
         );
 
         if (data.success) {
             toast.success(data.message);
+
+            await getUserData();
             navigate('/');
         } else {
             toast.error(data.message);
         }
 
     } catch (error) {
-        toast.error(error.response?.data?.message || error.message);
+        console.error("Email verification error:", error);
+        toast.error(
+            error.response?.data?.message || error.message
+        );
     }
 };
 
